@@ -1,0 +1,95 @@
+{
+  "name": "sahil-vscode-dashboard",
+  "displayName": "Sahil Developer Dashboard",
+  "description": "Personal VS Code home dashboard.",
+  "version": "2.0.0",
+  "publisher": "sahil",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onView:sahilDashboardView",
+    "onCommand:sahilDashboard.open"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "sahilDashboard.open",
+        "title": "Open Sahil Home"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sahilHome",
+          "title": "Sahil Home",
+          "icon": "icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "sahilHome": [
+        {
+          "type": "webview",
+          "id": "sahilDashboardView",
+          "name": "Home"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Sahil Dashboard",
+      "properties": {
+        "sahilDashboard.projectFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Folders to scan for projects. Leave empty to use ~/Projects_folder (resolves correctly on both plain Windows and Remote - WSL windows automatically). Supports ~ for home directory, e.g. ~/repos."
+        },
+        "sahilDashboard.customActions": {
+          "type": "array",
+          "default": [],
+          "description": "Custom terminal buttons shown on every project card.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Short button label, such as Dev or Test."
+              },
+              "command": {
+                "type": "string",
+                "description": "Terminal command to run in the project folder, such as npm run dev."
+              }
+            },
+            "required": ["label", "command"]
+          },
+          "examples": [[
+            { "label": "Dev", "command": "npm run dev" },
+            { "label": "Test", "command": "npm test" },
+            { "label": "Git", "command": "git status" }
+          ]]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.9.2",
+    "typescript": "^5.5.4",
+    "@types/vscode": "^1.90.0",
+    "@types/node": "^20.14.0"
+  }
+}
