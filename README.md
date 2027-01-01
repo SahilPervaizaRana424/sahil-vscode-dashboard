@@ -6,7 +6,7 @@ Find, open and organize all your projects from the VS Code sidebar.
 
 ## Install
 
-You need VS Code 1.90 or newer, and the `devdock-3.0.0.vsix` file. To make that file yourself, see [Development](#development).
+You need VS Code 1.90 or newer. Download `devdock-3.0.0.vsix` from the [latest release](https://github.com/SahilPervaizaRana424/sahil-vscode-dashboard/releases/latest).
 
 1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`).
 2. Click **⋯** at the top, then choose **Install from VSIX...**
