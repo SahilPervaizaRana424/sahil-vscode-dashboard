@@ -4,6 +4,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { configuredFolders, customActions, opensInNewWindow } from "./config";
 import { looksLikeProject } from "./core/detect";
+import { repoUrl } from "./core/github";
 import { displayPath, toKey, validateFolderName } from "./core/paths";
 import { ProjectList, type Project } from "./projects";
 import { Sidebar } from "./sidebar";
@@ -206,6 +207,28 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         void vscode.window.showInformationMessage(
             count ? `Hidden projects shown again: ${count}.` : "You have no hidden projects.",
         );
+    });
+
+    command("checkGitHub", () =>
+        vscode.window.withProgress(
+            { location: { viewId: "devdock.projects" } },
+            async () => {
+                await sidebar.refresh();
+                const failed = await projects.checkOnline(() => sidebar.update());
+                sidebar.update();
+                if (failed) {
+                    void vscode.window.showWarningMessage(
+                        `DevDock could not check ${failed} ${failed === 1 ? "project" : "projects"} on GitHub. ` +
+                        "Check your internet connection, or whether you still have access.",
+                    );
+                } else {
+                    vscode.window.setStatusBarMessage("$(check) Compared with GitHub", 3000);
+                }
+            },
+        ));
+    itemCommand("openGitHub", (project) => {
+        const repo = project.details?.git?.repo;
+        return repo && vscode.env.openExternal(vscode.Uri.parse(repoUrl(repo)));
     });
 
     itemCommand("click", (project) => open(project, opensInNewWindow()));

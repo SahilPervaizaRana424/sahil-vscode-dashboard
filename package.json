@@ -123,6 +123,16 @@
       {
         "command": "devdock.item.remove",
         "title": "Remove from DevDock"
+      },
+      {
+        "command": "devdock.checkGitHub",
+        "title": "Compare Projects with GitHub",
+        "category": "DevDock",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "devdock.item.openGitHub",
+        "title": "Open on GitHub"
       }
     ],
     "viewsContainers": {
@@ -180,6 +190,11 @@
           "command": "devdock.settings",
           "when": "view == devdock.projects",
           "group": "2_view@2"
+        },
+        {
+          "command": "devdock.checkGitHub",
+          "when": "view == devdock.projects",
+          "group": "2_view@0"
         }
       ],
       "webview/context": [
@@ -232,6 +247,11 @@
           "command": "devdock.item.remove",
           "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && manual",
           "group": "4_remove@1"
+        },
+        {
+          "command": "devdock.item.openGitHub",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && github",
+          "group": "1_open@3"
         }
       ],
       "commandPalette": [
@@ -274,6 +294,10 @@
         {
           "command": "devdock.item.remove",
           "when": "false"
+        },
+        {
+          "command": "devdock.item.openGitHub",
+          "when": "false"
         }
       ]
     },
@@ -310,7 +334,7 @@
           "default": true,
           "scope": "application",
           "order": 3,
-          "description": "Show which projects have uncommitted Git changes. Needs Git. Turn this off if you keep projects you do not trust in your project folders."
+          "description": "Show uncommitted Git changes and which projects are on GitHub. Needs Git. Turn this off if you keep projects you do not trust in your project folders."
         },
         "devdock.showTips": {
           "type": "boolean",

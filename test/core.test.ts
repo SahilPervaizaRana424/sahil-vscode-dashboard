@@ -7,7 +7,8 @@ import { after, before, test } from "node:test";
 import { parseActions } from "../src/core/actions";
 import { forEachLimit } from "../src/core/async";
 import { detectKind, looksLikeProject, suggestTips } from "../src/core/detect";
-import { filterOverrides, findGitDir, readBranch, readGitState } from "../src/core/git";
+import { filterOverrides, findGitDir, parseStatus, readBranch, readGitStatus } from "../src/core/git";
+import { parseGitHubUrl, syncAction, toRepoName } from "../src/core/github";
 import { displayPath, expandHome, normalizePath, toKey, validateFolderName } from "../src/core/paths";
 import { lastActivity, scanLocation } from "../src/core/scan";
 import { sortProjects } from "../src/core/sort";
@@ -106,11 +107,11 @@ test("activity follows edited files, not the folder date", async () => {
 test("git state is clean, dirty or unknown", async () => {
     const repo = newRepo("states");
     assert.equal(await readBranch((await findGitDir(repo))!), "main");
-    assert.equal(await readGitState(repo), "clean");
+    assert.equal((await readGitStatus(repo)).state, "clean");
     write(path.join(repo, "new.txt"));
-    assert.equal(await readGitState(repo), "dirty");
+    assert.equal((await readGitStatus(repo)).state, "dirty");
     fs.mkdirSync(at("broken", ".git"), { recursive: true });
-    assert.equal(await readGitState(at("broken")), "unknown");
+    assert.equal((await readGitStatus(at("broken"))).state, "unknown");
 });
 
 test("git worktrees are recognised", async () => {
@@ -119,7 +120,7 @@ test("git worktrees are recognised", async () => {
     const gitDir = await findGitDir(at("worktree"));
     assert.ok(gitDir);
     assert.equal(await readBranch(gitDir), "feature/x");
-    assert.equal(await readGitState(at("worktree")), "clean");
+    assert.equal((await readGitStatus(at("worktree"))).state, "clean");
 });
 
 test("a .git file cannot point to a network path", async () => {
@@ -147,7 +148,7 @@ test("a repository cannot run its own programs during the check", async () => {
     fs.rmSync(marker);
 
     touch();
-    assert.equal(await readGitState(repo), "dirty");
+    assert.equal((await readGitStatus(repo)).state, "dirty");
     assert.equal(fs.existsSync(marker), false);
 });
 
@@ -188,4 +189,50 @@ test("parallel work respects the limit", async () => {
     });
     assert.equal(most, 2);
     assert.equal(done.length, 5);
+});
+
+test("GitHub addresses are recognised, and look-alikes are not", () => {
+    for (const url of [
+        "https://github.com/me/my.app.git", "https://token@github.com/me/my.app", "git@github.com:me/my.app.git",
+        "ssh://git@github.com/me/my.app.git", "https://github.com/me/my.app/tree/main",
+    ]) {
+        assert.deepEqual(parseGitHubUrl(url), { owner: "me", name: "my.app" }, url);
+    }
+    for (const url of [
+        "https://gitlab.com/me/app", "https://github.com.evil.example/me/app", "https://evil.example/github.com/me/app",
+        "ext::sh -c x", "https://github.com/me", "https://github.com/me/..", "https://github.com/--upload-pack/x",
+    ]) {
+        assert.equal(parseGitHubUrl(url), undefined, url);
+    }
+    assert.equal(toRepoName(" My App (new)! "), "My-App-new");
+});
+
+test("each project gets the upload button it needs", async () => {
+    const plain = newRepo("upload");
+    const local = await readGitStatus(plain);
+    assert.equal(local.hosting, "local");
+    assert.equal(syncAction(local), "publish");
+
+    git(plain, "remote", "add", "origin", "https://github.com/me/upload.git");
+    const linked = await readGitStatus(plain);
+    assert.deepEqual([linked.hosting, linked.repo?.name, linked.upstream], ["github", "upload", undefined]);
+    assert.equal(syncAction(linked), "push");
+
+    git(plain, "update-ref", "refs/remotes/origin/main", "HEAD");
+    git(plain, "branch", "--set-upstream-to=origin/main");
+    assert.equal(syncAction(await readGitStatus(plain)), undefined);
+
+    git(plain, "commit", "-q", "--allow-empty", "-m", "second");
+    const ahead = await readGitStatus(plain);
+    assert.equal(ahead.ahead, 1);
+    assert.equal(syncAction(ahead), "push");
+
+    write(path.join(plain, "b.txt"));
+    assert.equal(syncAction(await readGitStatus(plain)), "commitPush");
+});
+
+test("a repository without commits and a detached branch are understood", () => {
+    const first = parseStatus("# branch.oid (initial)\n# branch.head main\n? a.txt\n", "");
+    assert.deepEqual([first.hasCommits, first.state, first.branch], [false, "dirty", "main"]);
+    assert.equal(parseStatus("# branch.oid abc\n# branch.head (detached)\n", "").branch, undefined);
 });

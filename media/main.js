@@ -7,7 +7,7 @@
     const app = /** @type {HTMLElement} */ (document.getElementById("app"));
     const status = /** @type {HTMLElement} */ (document.getElementById("status"));
     const saved = vscode.getState() ?? {};
-    const view = { query: saved.query ?? "", foldersOpen: saved.foldersOpen ?? false };
+    const view = { query: saved.query ?? "", foldersOpen: saved.foldersOpen ?? false, filter: saved.filter ?? "all" };
     /** @type {any} */
     let state;
 
@@ -56,15 +56,52 @@
         unknown: { icon: "question", text: "changes could not be checked" },
     };
 
+    /** Where the project is saved. Returns an icon, short text and an explanation. */
+    function place(git) {
+        if (git?.hosting === "local") {
+            return ["device-desktop", "Only here", "Only on this computer. It has no copy on GitHub."];
+        }
+        if (git?.hosting === "other") {
+            return ["cloud", "Other site", "Has an online copy on a site other than GitHub."];
+        }
+        if (git?.hosting !== "github") {
+            return undefined;
+        }
+        if (git.online === "newer" || git.behind > 0) {
+            return ["cloud-download", "GitHub is newer", "GitHub has changes that are not on this computer. Open the project and pull them."];
+        }
+        if (git.online === "missing" || !git.uploaded) {
+            return ["github", "Branch not uploaded", "The project is linked to GitHub, but this branch is not there."];
+        }
+        if (git.ahead > 0) {
+            return ["cloud-upload", `${git.ahead} to push`, `${git.ahead} saved ${git.ahead === 1 ? "commit is" : "commits are"} not on GitHub yet.`];
+        }
+        if (git.online === "unreachable") {
+            return ["github", "Could not check", "This project could not be checked on GitHub."];
+        }
+        return git.online === "same"
+            ? ["pass", "On GitHub", "All commits are on GitHub. Checked just now or earlier in this window."]
+            : ["github", "On GitHub", "All commits were on GitHub the last time this computer connected to it."];
+    }
+
+    const FILTERS = {
+        all: ["All projects", () => true],
+        github: ["On GitHub", (project) => project.git?.hosting === "github"],
+        local: ["Only on this computer", (project) => project.git?.hosting === "local"],
+        upload: ["Needs uploading", (project) => project.sync !== undefined],
+    };
+
     function card(project) {
         const act = (value) => () => send("project", { id: project.id, value });
-        const git = GIT[project.git] ?? { icon: "git-branch", text: "changes not checked" };
+        const git = GIT[project.git?.state] ?? { icon: "git-branch", text: "changes not checked" };
+        const where = place(project.git);
         const kind = project.kind;
         const context = {
             webviewSection: "project",
             id: project.id,
             pinned: project.pinned,
             manual: project.manual,
+            github: project.git?.hosting === "github",
             preventDefaultContextMenuItems: true,
         };
         const openMenu = (event) => {
@@ -75,9 +112,10 @@
         };
         const details = [
             project.branch &&
-                el("span", { class: `meta git-${project.git}`, title: `Branch ${project.branch}: ${git.text}` },
+                el("span", { class: `meta git-${project.git?.state}`, title: `Branch ${project.branch}: ${git.text}` },
                     icon(git.icon), el("span", { class: "clip" }, project.branch),
                     el("span", { class: "visually-hidden" }, `, ${git.text}`)),
+            where && el("span", { class: "meta", title: where[2] }, icon(where[0]), where[1]),
             project.activity > 0 &&
                 el("span", { class: "meta", title: `Last change found: ${new Date(project.activity).toLocaleString()}` },
                     icon("history"), timeAgo(project.activity)),
@@ -118,7 +156,16 @@
                 el("ul", { class: "cards" }, ...projects.map(card)));
     }
 
+    function inFilter(project) {
+        return view.filter.startsWith("tag:")
+            ? project.tag === view.filter.slice(4)
+            : (FILTERS[view.filter] ?? FILTERS.all)[1](project);
+    }
+
     function matches(project) {
+        if (!inFilter(project)) {
+            return false;
+        }
         const text = [project.name, project.path, project.tag, project.branch, project.kind?.label].join(" ").toLowerCase();
         return view.query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
     }
@@ -131,7 +178,7 @@
         const others = found.filter((project) => !project.pinned);
         results.replaceChildren(
             ...[section("Pinned", pinned), section("Projects", others)].filter(Boolean),
-            ...(found.length ? [] : [el("p", { class: "empty" }, `No projects match "${view.query}".`)]),
+            ...(found.length ? [] : [el("p", { class: "empty" }, view.query ? `No projects match "${view.query}".` : "No projects match this filter.")]),
         );
         return found.length;
     }
@@ -152,7 +199,24 @@
             onchange: (event) => send("sort", { value: event.target.value }),
         }, ...Object.entries(options).map(([value, label]) =>
             el("option", { value, selected: value === state.sort }, label)));
-        return el("div", { class: "controls" }, search, sort);
+        const tags = [...new Set(state.projects.map((project) => project.tag).filter(Boolean))].sort();
+        if (view.filter.startsWith("tag:") && !tags.includes(view.filter.slice(4))) {
+            view.filter = "all";
+        }
+        const option = (value, label) => el("option", { value, selected: value === view.filter }, label);
+        const filter = el("select", {
+            class: "sort", "aria-label": "Filter projects", title: "Filter projects", "data-focus": "filter",
+            onchange: (event) => {
+                view.filter = event.target.value;
+                save();
+                status.textContent = `${showResults()} projects found`;
+            },
+        },
+            ...Object.entries(FILTERS).map(([value, [label]]) => option(value, label)),
+            tags.length > 0 && el("optgroup", { label: "Tags" }, ...tags.map((tag) => option(`tag:${tag}`, tag))));
+        return el("div", { class: "controls" }, search, filter, sort,
+            state.projects.some((project) => project.git?.hosting === "github") &&
+                iconButton("sync", "Compare with GitHub", command("checkGitHub"), { class: "icon-button tall", "data-focus": "check" }));
     }
 
     function folders() {
@@ -217,9 +281,10 @@
             return;
         }
         if (state.projects.length > 0) {
+            const top = controls();
             showResults();
             app.replaceChildren(...[
-                controls(), results,
+                top, results,
                 state.hidden > 0 && el("button", { type: "button", class: "link", onclick: command("showHidden") }, `Show ${state.hidden} hidden`),
                 folders(),
             ].filter(Boolean));

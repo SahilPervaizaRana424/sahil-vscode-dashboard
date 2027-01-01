@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import * as os from "os";
 import * as vscode from "vscode";
 import { customActions } from "./config";
+import { syncAction } from "./core/github";
 import { displayPath } from "./core/paths";
 import { isSortMode } from "./core/sort";
 import { suggestFolders, type ProjectList } from "./projects";
@@ -12,7 +13,7 @@ const SEND_DELAY_MS = 60;
 
 /** Commands the page may ask for. Anything else is ignored. */
 const PAGE_COMMANDS = new Set([
-    "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings",
+    "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings", "checkGitHub",
 ]);
 const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin"]);
 
@@ -91,7 +92,15 @@ export class Sidebar implements vscode.WebviewViewProvider {
                 ready: Boolean(project.details),
                 kind: project.details?.kind,
                 branch: project.details?.branch,
-                git: project.details?.git,
+                git: project.details?.git && {
+                    state: project.details.git.state,
+                    hosting: project.details.git.hosting,
+                    ahead: project.details.git.ahead,
+                    behind: project.details.git.behind,
+                    uploaded: Boolean(project.details.git.upstream),
+                    online: project.details.online,
+                },
+                sync: vscode.workspace.isTrusted ? syncAction(project.details?.git) : undefined,
                 tips: project.details?.tips ?? [],
             })),
         };

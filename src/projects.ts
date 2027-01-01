@@ -3,7 +3,8 @@ import * as path from "path";
 import { checkGitChanges, configuredFolders, showTips } from "./config";
 import { forEachLimit } from "./core/async";
 import { detectKind, FOLDER_KIND, suggestTips, WORKSPACE_KIND, type ProjectKind } from "./core/detect";
-import { findGitDir, readBranch, readGitState, type GitState } from "./core/git";
+import { findGitDir, readBranch, checkRemote, NOT_A_REPO, readGitStatus, type GitStatus } from "./core/git";
+import type { RemoteCheck } from "./core/github";
 import { toKey } from "./core/paths";
 import { describePath, lastActivity, scanLocation, type FoundProject } from "./core/scan";
 import { sortProjects } from "./core/sort";
@@ -13,7 +14,8 @@ import type { Store } from "./store";
 interface Details {
     kind: ProjectKind;
     branch?: string;
-    git?: GitState;
+    git?: GitStatus;
+    online?: RemoteCheck;
     tips: string[];
     activity: number;
 }
@@ -76,6 +78,20 @@ export class ProjectList {
         return sortProjects(projects, this.store.sort);
     }
 
+    /** Asks GitHub about every project that is there. Returns how many could not be checked. */
+    async checkOnline(changed: () => void): Promise<number> {
+        let failed = 0;
+        await forEachLimit([...this.details], PARALLEL_CHECKS, async ([id, details]) => {
+            const project = this.entries.get(id);
+            if (project && details.git?.hosting === "github") {
+                details.online = await checkRemote(project.path, details.git);
+                failed += details.online === "unreachable" ? 1 : 0;
+                changed();
+            }
+        });
+        return failed;
+    }
+
     /** Lists projects first, then fills in details. Calls `changed` as they arrive. */
     async refresh(changed: () => void): Promise<void> {
         const scan = ++this.scanNumber;
@@ -123,6 +139,11 @@ export class ProjectList {
             }
             const details = await readDetails(entry);
             if (scan === this.scanNumber) {
+                // A new commit or push makes an earlier online check out of date.
+                const before = this.details.get(id);
+                if (before?.git?.head === details.git?.head && before?.git?.ahead === details.git?.ahead) {
+                    details.online = before?.online;
+                }
                 this.details.set(id, details);
                 changed();
             }
@@ -140,7 +161,9 @@ async function readDetails(project: FoundProject): Promise<Details> {
     return {
         kind: names.length ? detectKind(names) : FOLDER_KIND,
         branch: gitDir && (await readBranch(gitDir)),
-        git: gitDir && checkGitChanges() ? await readGitState(project.path) : undefined,
+        git: !checkGitChanges()
+            ? undefined
+            : names.includes(".git") ? await readGitStatus(project.path) : NOT_A_REPO,
         tips: showTips() ? suggestTips(names, names.includes(".git")) : [],
         activity: await lastActivity(project.path, gitDir),
     };
