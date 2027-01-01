@@ -1,8 +1,8 @@
 {
   "name": "sahil-vscode-dashboard",
   "displayName": "DevDock: Project Dashboard",
-  "description": "Find, open and organize all your projects from the VS Code sidebar.",
-  "version": "3.0.1",
+  "description": "Find, open and organize all your projects, and see which ones are on GitHub.",
+  "version": "3.1.0",
   "publisher": "sahil",
   "license": "MIT",
   "icon": "icon.png",
@@ -33,7 +33,7 @@
     "virtualWorkspaces": false,
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "DevDock lists and opens projects, but does not check for Git changes or run custom actions until you trust the workspace.",
+      "description": "DevDock lists and opens projects, but does not check for Git changes, upload projects or run custom actions until you trust the workspace.",
       "restrictedConfigurations": [
         "devdock.projectFolders",
         "devdock.customActions"

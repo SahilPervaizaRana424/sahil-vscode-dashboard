@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0
+
+### Added
+
+- See which projects are on GitHub, only on this computer, or waiting to be pushed
+- Publish a project to GitHub, as private or public
+- Commit and push from the sidebar, with a warning for files that may hold passwords
+- Compare projects with GitHub
+- Download a project from GitHub by link or from your own list
+- Write a next step on each project
+- Filter by tag or by where projects are saved
+
 ## 3.0.1
 
 - Clicking an information icon, such as the branch or date, no longer opens the project
