@@ -1,0 +1,9 @@
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!icon.svg
+!icon.png
+!out/src/**/*.js
+!media/**

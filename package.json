@@ -1,95 +1,378 @@
 {
   "name": "sahil-vscode-dashboard",
-  "displayName": "Sahil Developer Dashboard",
-  "description": "Personal VS Code home dashboard.",
-  "version": "2.0.0",
+  "displayName": "DevDock: Project Dashboard",
+  "description": "Find, open and organize all your projects from the VS Code sidebar.",
+  "version": "3.0.0",
   "publisher": "sahil",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SahilPervaizaRana424/sahil-vscode-dashboard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SahilPervaizaRana424/sahil-vscode-dashboard/issues"
+  },
+  "homepage": "https://github.com/SahilPervaizaRana424/sahil-vscode-dashboard#readme",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "projects",
+    "project manager",
+    "dashboard",
+    "sidebar",
+    "workspace"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
+  "main": "./out/src/extension.js",
+  "activationEvents": [],
   "capabilities": {
+    "virtualWorkspaces": false,
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": "limited",
+      "description": "DevDock lists and opens projects, but does not check for Git changes or run custom actions until you trust the workspace.",
+      "restrictedConfigurations": [
+        "devdock.projectFolders",
+        "devdock.customActions"
+      ]
     }
   },
-  "main": "./out/extension.js",
-  "activationEvents": [
-    "onView:sahilDashboardView",
-    "onCommand:sahilDashboard.open"
-  ],
   "contributes": {
     "commands": [
       {
-        "command": "sahilDashboard.open",
-        "title": "Open Sahil Home"
+        "command": "devdock.open",
+        "title": "Open Sidebar",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.quickOpen",
+        "title": "Open Project...",
+        "category": "DevDock",
+        "icon": "$(search)"
+      },
+      {
+        "command": "devdock.addProject",
+        "title": "Add One Project...",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.addLocation",
+        "title": "Add Folder of Projects...",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.newProject",
+        "title": "Create New Project...",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.refresh",
+        "title": "Refresh",
+        "category": "DevDock",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "devdock.showHidden",
+        "title": "Show Hidden Projects",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.settings",
+        "title": "Settings",
+        "category": "DevDock"
+      },
+      {
+        "command": "devdock.item.open",
+        "title": "Open in This Window"
+      },
+      {
+        "command": "devdock.item.openNew",
+        "title": "Open in New Window"
+      },
+      {
+        "command": "devdock.item.terminal",
+        "title": "Open in Terminal"
+      },
+      {
+        "command": "devdock.item.reveal",
+        "title": "Show in File Manager"
+      },
+      {
+        "command": "devdock.item.copyPath",
+        "title": "Copy Path"
+      },
+      {
+        "command": "devdock.item.pin",
+        "title": "Pin"
+      },
+      {
+        "command": "devdock.item.unpin",
+        "title": "Unpin"
+      },
+      {
+        "command": "devdock.item.tag",
+        "title": "Set Tag..."
+      },
+      {
+        "command": "devdock.item.hide",
+        "title": "Hide from DevDock"
+      },
+      {
+        "command": "devdock.item.remove",
+        "title": "Remove from DevDock"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "sahilHome",
-          "title": "Sahil Home",
+          "id": "devdock",
+          "title": "DevDock",
           "icon": "icon.svg"
         }
       ]
     },
     "views": {
-      "sahilHome": [
+      "devdock": [
         {
           "type": "webview",
-          "id": "sahilDashboardView",
-          "name": "Home"
+          "id": "devdock.projects",
+          "name": "Projects",
+          "icon": "icon.svg"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "devdock.quickOpen",
+          "when": "view == devdock.projects",
+          "group": "navigation@1"
+        },
+        {
+          "command": "devdock.refresh",
+          "when": "view == devdock.projects",
+          "group": "navigation@2"
+        },
+        {
+          "command": "devdock.addProject",
+          "when": "view == devdock.projects",
+          "group": "1_add@1"
+        },
+        {
+          "command": "devdock.addLocation",
+          "when": "view == devdock.projects",
+          "group": "1_add@2"
+        },
+        {
+          "command": "devdock.newProject",
+          "when": "view == devdock.projects",
+          "group": "1_add@3"
+        },
+        {
+          "command": "devdock.showHidden",
+          "when": "view == devdock.projects",
+          "group": "2_view@1"
+        },
+        {
+          "command": "devdock.settings",
+          "when": "view == devdock.projects",
+          "group": "2_view@2"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "devdock.item.open",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "1_open@1"
+        },
+        {
+          "command": "devdock.item.openNew",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "1_open@2"
+        },
+        {
+          "command": "devdock.item.terminal",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "2_tools@1"
+        },
+        {
+          "command": "devdock.item.reveal",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "2_tools@2"
+        },
+        {
+          "command": "devdock.item.copyPath",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "2_tools@3"
+        },
+        {
+          "command": "devdock.item.pin",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && !pinned",
+          "group": "3_organize@1"
+        },
+        {
+          "command": "devdock.item.unpin",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && pinned",
+          "group": "3_organize@1"
+        },
+        {
+          "command": "devdock.item.tag",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "3_organize@2"
+        },
+        {
+          "command": "devdock.item.hide",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && !manual",
+          "group": "4_remove@1"
+        },
+        {
+          "command": "devdock.item.remove",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && manual",
+          "group": "4_remove@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "devdock.item.open",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.openNew",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.terminal",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.reveal",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.pin",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.unpin",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.tag",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.hide",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.remove",
+          "when": "false"
         }
       ]
     },
     "configuration": {
-      "title": "Sahil Dashboard",
+      "title": "DevDock",
       "properties": {
-        "sahilDashboard.projectFolders": {
+        "devdock.projectFolders": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "default": [],
-          "description": "Folders to scan for projects. Leave empty to use ~/Projects_folder (resolves correctly on both plain Windows and Remote - WSL windows automatically). Supports ~ for home directory, e.g. ~/repos."
+          "scope": "machine",
+          "order": 1,
+          "markdownDescription": "Folders that hold your projects. Each folder inside them is listed as a project. `~` means your home folder. You can also add folders from the sidebar, so this can stay empty."
         },
-        "sahilDashboard.customActions": {
+        "devdock.openIn": {
+          "type": "string",
+          "enum": [
+            "currentWindow",
+            "newWindow"
+          ],
+          "enumDescriptions": [
+            "Replace the folder open in this window.",
+            "Keep this window and open another one."
+          ],
+          "default": "currentWindow",
+          "scope": "application",
+          "order": 2,
+          "description": "Where a project opens when you click it."
+        },
+        "devdock.checkGitChanges": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 3,
+          "description": "Show which projects have uncommitted Git changes. Needs Git. Turn this off if you keep projects you do not trust in your project folders."
+        },
+        "devdock.showTips": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 4,
+          "description": "Show small suggestions, such as a missing README."
+        },
+        "devdock.customActions": {
           "type": "array",
           "default": [],
-          "description": "Custom terminal buttons shown on every project card.",
+          "scope": "application",
+          "order": 5,
+          "maxItems": 6,
+          "markdownDescription": "Your own buttons, shown on every project. Each one runs a terminal command in that project's folder. Only your user settings are used, so a project cannot add buttons.",
           "items": {
             "type": "object",
             "properties": {
               "label": {
                 "type": "string",
-                "description": "Short button label, such as Dev or Test."
+                "description": "Button text, such as Dev."
               },
               "command": {
                 "type": "string",
-                "description": "Terminal command to run in the project folder, such as npm run dev."
+                "description": "Terminal command, such as npm run dev."
               }
             },
-            "required": ["label", "command"]
+            "required": [
+              "label",
+              "command"
+            ],
+            "additionalProperties": false
           },
-          "examples": [[
-            { "label": "Dev", "command": "npm run dev" },
-            { "label": "Test", "command": "npm test" },
-            { "label": "Git", "command": "git status" }
-          ]]
+          "examples": [
+            [
+              {
+                "label": "Dev",
+                "command": "npm run dev"
+              },
+              {
+                "label": "Test",
+                "command": "npm test"
+              }
+            ]
+          ]
         }
       }
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license"
+    "clean": "node -e \"fs.rmSync('out',{recursive:true,force:true})\"",
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "npm run clean && npm run compile && node --test out/test/*.test.js",
+    "vscode:prepublish": "npm run clean && npm run compile",
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/codicons": "^0.0.36",
     "@vscode/vsce": "^3.9.2",
-    "typescript": "^5.5.4",
-    "@types/vscode": "^1.90.0",
-    "@types/node": "^20.14.0"
+    "typescript": "^5.5.4"
   }
 }

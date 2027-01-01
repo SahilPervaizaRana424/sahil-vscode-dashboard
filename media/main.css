@@ -1,0 +1,281 @@
+:root {
+    --muted: var(--vscode-descriptionForeground);
+    --line: var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+    --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    padding: 8px 12px 16px;
+    color: var(--vscode-foreground);
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size, 13px);
+    line-height: 1.45;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder);
+    outline-offset: 1px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.clip {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Search and sort */
+.controls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.search, .sort {
+    height: 28px;
+    min-width: 0;
+    padding: 0 8px;
+    border-radius: 4px;
+}
+
+.search {
+    flex: 1 1 130px;
+    color: var(--vscode-input-foreground);
+    background: var(--vscode-input-background);
+    border: 1px solid var(--vscode-input-border, var(--line));
+}
+
+.search::placeholder { color: var(--vscode-input-placeholderForeground); }
+
+.sort {
+    flex: 0 1 auto;
+    color: var(--vscode-dropdown-foreground);
+    background: var(--vscode-dropdown-background);
+    border: 1px solid var(--vscode-dropdown-border, var(--line));
+}
+
+/* Lists */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 16px 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 400;
+    text-align: center;
+    color: var(--vscode-badge-foreground);
+    background: var(--vscode-badge-background);
+}
+
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -6px; }
+
+.card {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: var(--radius);
+}
+
+.card:hover, .card:focus-within {
+    color: var(--vscode-list-hoverForeground, inherit);
+    background: var(--vscode-list-hoverBackground);
+}
+
+.badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--kind, var(--line));
+    border-radius: var(--radius);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--kind, var(--muted));
+}
+
+.kind-node, .kind-web { --kind: var(--vscode-charts-yellow); }
+.kind-python, .kind-cpp, .kind-go, .kind-flutter { --kind: var(--vscode-charts-blue); }
+.kind-rust, .kind-java, .kind-notebook { --kind: var(--vscode-charts-orange); }
+.kind-php, .kind-dotnet { --kind: var(--vscode-charts-purple); }
+.kind-ruby { --kind: var(--vscode-charts-red); }
+
+.body { flex: 1; min-width: 0; }
+
+.name {
+    display: block;
+    width: 100%;
+    padding-block: 0;
+    padding-left: 0;
+    overflow: hidden;
+    border: 0;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: none;
+}
+
+/* Makes the whole card clickable while keeping one real button. */
+.name::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.name:focus-visible { outline: none; }
+.name:focus-visible::after { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+
+.path {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.details { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+
+.meta {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: auto;
+}
+
+.meta .codicon { font-size: 12px; }
+.git-dirty .codicon { font-size: 9px; color: var(--vscode-gitDecoration-modifiedResourceForeground); }
+
+.tag, .action {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    padding: 1px 7px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--vscode-badge-foreground);
+    background: var(--vscode-badge-background);
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+.action {
+    border-radius: 4px;
+    color: var(--vscode-button-secondaryForeground);
+    background: var(--vscode-button-secondaryBackground);
+}
+
+.action:hover { background: var(--vscode-button-secondaryHoverBackground); }
+
+/* Sits beside the name and path, so the details below can use the full width. */
+.tools { position: absolute; z-index: 1; top: 6px; right: 4px; display: flex; }
+.name, .path { padding-right: 74px; }
+
+.icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+}
+
+.icon-button:hover { background: var(--vscode-toolbar-hoverBackground); }
+.on-hover { opacity: 0; }
+.card:hover .on-hover, .card:focus-within .on-hover { opacity: 1; }
+@media (hover: none) { .on-hover { opacity: 1; } }
+
+/* Folders */
+.folders { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--line); }
+.folders summary { font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.folders summary .count { margin-left: 6px; }
+.folders ul { margin: 6px 0; }
+.folder { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.folder .clip { flex: 1; }
+.missing .codicon-warning { color: var(--vscode-list-warningForeground); }
+.note { flex: none; font-size: 11px; color: var(--muted); }
+.folder-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Buttons and first-time setup */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 11px;
+    border: 1px solid var(--vscode-button-border, transparent);
+    border-radius: 4px;
+    color: var(--vscode-button-foreground);
+    background: var(--vscode-button-background);
+}
+
+.button:hover { background: var(--vscode-button-hoverBackground); }
+
+.button.secondary {
+    color: var(--vscode-button-secondaryForeground);
+    background: var(--vscode-button-secondaryBackground);
+}
+
+.button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+
+.welcome { max-width: 340px; }
+.welcome h1 { margin: 8px 0 6px; font-size: 16px; font-weight: 600; }
+.welcome p { margin: 0 0 10px; }
+.welcome > .button, .group .button { width: 100%; margin-bottom: 6px; }
+
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 32px;
+    margin-bottom: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    text-align: left;
+    background: none;
+}
+
+.choice .clip { flex: 1; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.empty { color: var(--muted); }
+
+.link {
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    color: var(--vscode-textLink-foreground);
+    background: none;
+}
+
+.link:hover { text-decoration: underline; }

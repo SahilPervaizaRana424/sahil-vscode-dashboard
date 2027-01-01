@@ -1,24 +1,328 @@
+import * as fs from "fs/promises";
+import * as os from "os";
+import * as path from "path";
 import * as vscode from "vscode";
-import { SahilHomeProvider } from "./dashboardProvider";
+import { configuredFolders, customActions, opensInNewWindow } from "./config";
+import { looksLikeProject } from "./core/detect";
+import { displayPath, toKey, validateFolderName } from "./core/paths";
+import { ProjectList, type Project } from "./projects";
+import { Sidebar } from "./sidebar";
+import { Store, SYNCED_KEYS } from "./store";
 
-export function activate(context: vscode.ExtensionContext): void {
-    const provider = new SahilHomeProvider(context);
+const TAGS = ["University", "Work", "Freelance", "Personal", "Learning"];
+const MAX_TAG_LENGTH = 24;
+
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+    const log = vscode.window.createOutputChannel("DevDock", { log: true });
+    const store = new Store(context.globalState);
+    context.globalState.setKeysForSync(SYNCED_KEYS);
+    await store.migrate(configuredFolders().length > 0);
+
+    const projects = new ProjectList(store);
+    const sidebar = new Sidebar(context.extensionUri, projects, store, log);
+    const terminals = new Map<string, vscode.Terminal>();
+
+    const command = (name: string, run: (argument?: unknown) => unknown): void => {
+        context.subscriptions.push(
+            vscode.commands.registerCommand(`devdock.${name}`, async (argument?: unknown) => {
+                try {
+                    await run(argument);
+                } catch (error) {
+                    log.error(`Command ${name} failed`, error as Error);
+                    const reason = error instanceof Error ? error.message : String(error);
+                    void vscode.window.showErrorMessage(`DevDock: ${reason}`);
+                }
+            }),
+        );
+    };
+
+    /** Registers a command that only runs for a project DevDock currently lists. */
+    const itemCommand = (
+        name: string,
+        run: (project: Project, argument: { index?: unknown }) => unknown,
+    ): void =>
+        command(`item.${name}`, (argument) => {
+            const target = (argument ?? {}) as { id?: unknown; index?: unknown };
+            const project = projects.get(target.id);
+            return project && run(project, target);
+        });
+
+    const open = async (project: Project, newWindow: boolean): Promise<void> => {
+        if (!(await exists(project.path))) {
+            await sidebar.refresh();
+            throw new Error(`"${project.name}" was moved or deleted.`);
+        }
+        await store.recordOpen(project.path);
+        await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(project.path), {
+            forceNewWindow: newWindow,
+            forceReuseWindow: !newWindow,
+        });
+        sidebar.update();
+    };
+
+    const folderOf = (project: Project): string =>
+        project.isWorkspaceFile ? path.dirname(project.path) : project.path;
 
     context.subscriptions.push(
-        vscode.window.registerWebviewViewProvider(
-            "sahilDashboardView",
-            provider,
-        ),
+        log,
+        vscode.window.registerWebviewViewProvider("devdock.projects", sidebar),
+        vscode.workspace.onDidGrantWorkspaceTrust(() => sidebar.refresh()),
+        vscode.workspace.onDidChangeConfiguration((event) => {
+            if (event.affectsConfiguration("devdock") || event.affectsConfiguration("sahilDashboard")) {
+                void sidebar.refresh();
+            }
+        }),
+        vscode.window.onDidCloseTerminal((closed) => {
+            for (const [id, terminal] of terminals) {
+                if (terminal === closed) {
+                    terminals.delete(id);
+                }
+            }
+        }),
     );
 
-    const command = vscode.commands.registerCommand(
-        "sahilDashboard.open",
-        () => vscode.commands.executeCommand(
-            "workbench.view.extension.sahilHome",
-        ),
-    );
+    command("open", () => vscode.commands.executeCommand("devdock.projects.focus"));
+    command("refresh", () => sidebar.refresh());
+    command("settings", () =>
+        vscode.commands.executeCommand("workbench.action.openSettings", `@ext:${context.extension.id}`));
 
-    context.subscriptions.push(command);
+    command("quickOpen", async () => {
+        if (projects.all().length === 0) {
+            await sidebar.refresh();
+        }
+        const list = projects.all();
+        if (list.length === 0) {
+            await vscode.commands.executeCommand("devdock.open");
+            return;
+        }
+        const picked = await vscode.window.showQuickPick(
+            list.map((project) => ({
+                label: `$(${project.isWorkspaceFile ? "multiple-windows" : "folder"}) ${project.name}`,
+                description: [project.tag, project.details?.branch].filter(Boolean).join(" · "),
+                detail: displayPath(project.path),
+                project,
+            })),
+            { placeHolder: "Search your projects", matchOnDescription: true, matchOnDetail: true },
+        );
+        if (picked) {
+            await open(picked.project, opensInNewWindow());
+        }
+    });
+
+    command("addProject", async () => {
+        const folder = await pickFolder("Choose one project", "Add Project");
+        if (folder) {
+            await addSingle(folder);
+        }
+    });
+
+    command("addCurrentFolder", async () => {
+        const folders = vscode.workspace.workspaceFolders ?? [];
+        for (const folder of folders.filter((item) => item.uri.scheme === "file")) {
+            await addSingle(folder.uri.fsPath);
+        }
+    });
+
+    const addSingle = async (folder: string): Promise<void> => {
+        await store.setHidden(folder, false);
+        const added = await store.addSingle(folder);
+        await sidebar.refresh();
+        if (!added) {
+            void vscode.window.showInformationMessage(`"${path.basename(folder)}" is already in DevDock.`);
+        }
+    };
+
+    command("addLocation", async () => {
+        const folder = await pickFolder("Choose a folder that holds your projects", "Add Folder");
+        if (!folder) {
+            return;
+        }
+        if (looksLikeProject(await fs.readdir(folder))) {
+            const asProject = "Add as One Project";
+            const asFolder = "List Folders Inside";
+            const choice = await vscode.window.showInformationMessage(
+                `"${path.basename(folder)}" looks like a project. How should DevDock add it?`,
+                { modal: true },
+                asProject,
+                asFolder,
+            );
+            if (!choice) {
+                return;
+            }
+            if (choice === asProject) {
+                await addSingle(folder);
+                return;
+            }
+        }
+        const configured = configuredFolders().some((item) => toKey(item) === toKey(folder));
+        const added = !configured && (await store.addLocation(folder));
+        await sidebar.refresh();
+        if (!added) {
+            void vscode.window.showInformationMessage(`"${path.basename(folder)}" is already in DevDock.`);
+        }
+    });
+
+    command("newProject", async () => {
+        const parent = await pickParent(projects);
+        if (!parent) {
+            return;
+        }
+        const name = await vscode.window.showInputBox({
+            title: "Create New Project",
+            prompt: `A new folder will be created in ${displayPath(parent)}`,
+            placeHolder: "my-first-project",
+            validateInput: async (value) =>
+                validateFolderName(value) ??
+                ((await exists(path.join(parent, value.trim()))) ? "This folder already exists." : undefined),
+        });
+        if (!name) {
+            return;
+        }
+        const folder = path.join(parent, name.trim());
+        await fs.mkdir(parent, { recursive: true });
+        await fs.mkdir(folder);
+        const listed = [...configuredFolders(), ...store.locations].some((item) => toKey(item) === toKey(parent));
+        if (!listed) {
+            await store.addSingle(folder);
+        }
+        await sidebar.refresh();
+        const choice = await vscode.window.showInformationMessage(
+            `Created "${name.trim()}".`, "Open", "Open in New Window",
+        );
+        const project = projects.get(toKey(folder));
+        if (choice && project) {
+            await open(project, choice === "Open in New Window");
+        }
+    });
+
+    command("showHidden", async () => {
+        const count = projects.hiddenCount;
+        await store.clearHidden();
+        sidebar.update();
+        void vscode.window.showInformationMessage(
+            count ? `Hidden projects shown again: ${count}.` : "You have no hidden projects.",
+        );
+    });
+
+    itemCommand("click", (project) => open(project, opensInNewWindow()));
+    itemCommand("open", (project) => open(project, false));
+    itemCommand("openNew", (project) => open(project, true));
+    itemCommand("reveal", (project) =>
+        vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(project.path)));
+    itemCommand("copyPath", async (project) => {
+        await vscode.env.clipboard.writeText(project.path);
+        vscode.window.setStatusBarMessage("$(check) Path copied", 2500);
+    });
+    itemCommand("terminal", (project) => {
+        let terminal = terminals.get(project.id);
+        if (!terminal || terminal.exitStatus) {
+            terminal = vscode.window.createTerminal({ name: project.name, cwd: folderOf(project) });
+            terminals.set(project.id, terminal);
+        }
+        terminal.show();
+    });
+    itemCommand("runAction", (project, { index }) => {
+        const action = vscode.workspace.isTrusted ? customActions()[Number(index)] : undefined;
+        if (action) {
+            const terminal = vscode.window.createTerminal({
+                name: `${action.label}: ${project.name}`,
+                cwd: folderOf(project),
+            });
+            terminal.show();
+            terminal.sendText(action.command);
+        }
+    });
+
+    const setPinned = async (project: Project, pinned: boolean): Promise<void> => {
+        await store.setPinned(project.path, pinned);
+        sidebar.update();
+    };
+    itemCommand("pin", (project) => setPinned(project, true));
+    itemCommand("unpin", (project) => setPinned(project, false));
+
+    itemCommand("tag", async (project) => {
+        const tag = await pickTag(project, [...new Set([...TAGS, ...store.tags.values()])]);
+        if (tag !== undefined) {
+            await store.setTag(project.path, tag || undefined);
+            sidebar.update();
+        }
+    });
+
+    itemCommand("hide", async (project) => {
+        await store.setHidden(project.path, true);
+        sidebar.update();
+        const choice = await vscode.window.showInformationMessage(
+            `"${project.name}" is hidden. Its files were not changed.`, "Undo",
+        );
+        if (choice === "Undo") {
+            await store.setHidden(project.path, false);
+            sidebar.update();
+        }
+    });
+    itemCommand("remove", async (project) => {
+        await store.removeSingle(project.path);
+        await sidebar.refresh();
+        void vscode.window.showInformationMessage(
+            `"${project.name}" was removed from the list. Its files were not changed.`,
+        );
+    });
 }
 
-export function deactivate(): void {}
+const exists = (target: string): Promise<boolean> => fs.access(target).then(() => true, () => false);
+
+async function pickFolder(title: string, openLabel: string): Promise<string | undefined> {
+    const picked = await vscode.window.showOpenDialog({
+        canSelectFolders: true,
+        canSelectFiles: false,
+        canSelectMany: false,
+        title,
+        openLabel,
+    });
+    return picked?.[0].fsPath;
+}
+
+/** Chooses where a new project goes. Offers ~/Projects, which may not exist yet. */
+async function pickParent(projects: ProjectList): Promise<string | undefined> {
+    const folders = projects.locations.filter((item) => !item.missing).map((item) => item.path);
+    const suggested = path.join(os.homedir(), "Projects");
+    const isNew = !(await exists(suggested));
+    if (!folders.some((folder) => toKey(folder) === toKey(suggested))) {
+        folders.push(suggested);
+    }
+    const picked = await vscode.window.showQuickPick(
+        [
+            ...folders.map((folder) => ({
+                label: `$(folder) ${displayPath(folder)}`,
+                description: folder === suggested && isNew ? "will be created" : "",
+                folder: folder as string | undefined,
+            })),
+            { label: "$(folder-opened) Choose another folder...", description: "", folder: undefined },
+        ],
+        { title: "Create New Project", placeHolder: "Where should the project go?" },
+    );
+    return picked && (picked.folder ?? pickFolder("Choose where to create the project", "Create Here"));
+}
+
+/** Returns a tag, an empty string to remove it, or undefined when cancelled. */
+async function pickTag(project: Project, known: string[]): Promise<string | undefined> {
+    const picked = await vscode.window.showQuickPick(
+        [
+            ...known.map((tag) => ({ label: tag, description: tag === project.tag ? "current" : "", value: tag })),
+            { label: "$(add) New tag...", description: "", value: undefined },
+            ...(project.tag ? [{ label: "$(close) Remove tag", description: "", value: "" }] : []),
+        ],
+        { title: `Tag "${project.name}"`, placeHolder: "Choose a tag" },
+    );
+    if (!picked || picked.value !== undefined) {
+        return picked?.value;
+    }
+    const custom = await vscode.window.showInputBox({
+        title: "New Tag",
+        placeHolder: "For example: Final year project",
+        validateInput: (value) =>
+            value.trim().length === 0 || value.trim().length > MAX_TAG_LENGTH
+                ? `Use 1 to ${MAX_TAG_LENGTH} characters.`
+                : undefined,
+    });
+    return custom?.trim();
+}

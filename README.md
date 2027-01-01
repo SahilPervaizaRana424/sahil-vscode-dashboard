@@ -1,84 +1,110 @@
-# Sahil Developer Dashboard
+# DevDock
 
-A personal VS Code sidebar that lists your project folders and opens them in the current window — like a custom "Open Recent," scoped to wherever you keep your repos. Written in TypeScript.
+Find, open and organize all your projects from the VS Code sidebar.
+
+![DevDock sidebar with pinned and recent projects](https://raw.githubusercontent.com/SahilPervaizaRana424/sahil-vscode-dashboard/main/docs/sidebar.png)
+
+## Install
+
+You need VS Code 1.90 or newer, and the `devdock-3.0.0.vsix` file. To make that file yourself, see [Development](#development).
+
+1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`).
+2. Click **⋯** at the top, then choose **Install from VSIX...**
+3. Select `devdock-3.0.0.vsix`, and reload VS Code if it asks.
+
+Or run this in the folder that contains the file:
+
+```
+code --install-extension devdock-3.0.0.vsix
+```
+
+### Update from version 2
+
+Install version 3 the same way. It replaces version 2, so you do not need to uninstall anything first. Your pins, tags and folders are kept.
+
+To remove DevDock completely, find it in the **Extensions** view and click **Uninstall**. Your projects are not touched.
+
+## Getting started
+
+1. Click the DevDock icon in the Activity Bar. If you do not see it, run **DevDock: Open Sidebar** from the Command Palette (`Ctrl+Shift+P`).
+2. Choose how to begin:
+   - **Add a folder of projects** lists every folder inside it.
+   - **Add one project** adds a single folder from anywhere.
+   - **Create my first project** makes a new, empty project folder for you.
+3. Click a project to open it. Right-click it for more actions, such as tags and the terminal.
+
+You do not need a special projects folder. If DevDock finds a common one, such as `Projects` or `Documents/GitHub`, it offers to add it.
 
 ## Features
 
-- Scans one or more configured folders for project subfolders and `.code-workspace` files
-- Works on plain Windows and Remote - WSL windows without any changes (uses `os.homedir()` under the hood)
-- Project-type icons (Node, Python, Rust, Go, Java, PHP, web, or generic)
-- Current git branch per project, with a dot indicating uncommitted changes
-- Relative "last modified" time and an "opened Nx" counter
-- Pin projects to keep them at the top, in their own section
-- Tags/labels (Uni, FYP, Freelance, Personal, Client, or custom) — click the tag badge on any project to set one
-- Live search/filter box (matches name and tag)
-- Sort dropdown: Pinned + Recent / Name / Last Modified
-- "+ Add Folder" for anything outside your configured root(s), with a remove button for those entries
-- Auto-refreshes when you switch back to the sidebar
-- Safe under Workspace Trust — the icon won't disappear in untrusted/restricted-mode folders
-- Pins, manual folders, tags, and sort preference sync across installs via VS Code Settings Sync
+- **Search** by name, path, tag, branch or language
+- **Pin** your main projects to the top
+- **Tag** projects, for example University, Work or Freelance
+- **Git status**: see the branch and whether there are uncommitted changes
+- **Sort** by recently opened, name or recently changed
+- **Quick open**: run **DevDock: Open Project...** from the Command Palette
+- **More actions**: right-click a project to open a terminal, show the folder, copy the path or hide it
+- **Your own buttons** for commands such as `npm run dev`
+- Works with the keyboard, screen readers and every VS Code theme
+
+Removing or hiding a project only changes the list. DevDock never deletes or moves your files.
 
 ## Settings
 
-`sahilDashboard.projectFolders` — array of folder paths to scan. Supports `~` for home directory. Leave empty to default to `~/Projects_folder`.
+| Setting | Default | What it does |
+|---|---|---|
+| `devdock.projectFolders` | `[]` | Folders that hold your projects. You can also add them from the sidebar. |
+| `devdock.openIn` | `currentWindow` | Where a project opens when you click it. |
+| `devdock.checkGitChanges` | `true` | Shows uncommitted changes. Needs Git. |
+| `devdock.showTips` | `true` | Shows small suggestions, such as a missing README. |
+| `devdock.customActions` | `[]` | Your own terminal buttons. |
 
 ```json
-"sahilDashboard.projectFolders": ["~/Projects_folder", "~/repos"]
-```
-
-## Building
-
-```
-npm install
-npm run compile     # one-off build to out/
-npm run watch        # rebuild on save, for development
-npx vsce package     # produces the .vsix
-```
-
-## Usage
-
-Click the extension's icon in the Activity Bar, or run **"Open Sahil Home"** from the Command Palette.
-
-## Personal installation and sharing
-
-This extension is intended for personal use and sharing with trusted friends. It does not require Marketplace publishing.
-
-To run it during development, open the repository in VS Code and press `F5`. To create a local installable package, run:
-
-```bash
-npm install
-npm run compile
-npx vsce package
-```
-
-Then install the generated `.vsix` from VS Code using **Extensions: Install from VSIX...**. When sharing the repository on GitHub, do not commit `node_modules`, `out`, or generated `.vsix` files. A friend can clone the repository, run `npm install`, and create their own VSIX using the same commands.
-
-The dashboard scans configured folders from `sahilDashboard.projectFolders`. If the setting is empty, it uses `~/Projects_folder`. Locations added through the dashboard are stored separately in VS Code global state.
-
-## Privacy
-
-The extension reads local folder names, file metadata, and local Git status to build the dashboard. It does not send project information to an external service.
-
-## Project health summaries
-
-Each project card now shows a lightweight health score. The score checks Git status, README presence, dependency lockfiles for Node projects, and common project manifests. Hover over the score to see the reasons behind it. This is a quick dashboard signal, not a replacement for running the project’s full test or CI pipeline.
-
-## Custom action buttons
-
-Add your own terminal shortcuts through the `sahilDashboard.customActions` setting. Every configured action appears on each project card and runs in that project’s folder.
-
-```json
-"sahilDashboard.customActions": [
+"devdock.customActions": [
   { "label": "Dev", "command": "npm run dev" },
-  { "label": "Test", "command": "npm test" },
-  { "label": "Status", "command": "git status" }
+  { "label": "Test", "command": "npm test" }
 ]
 ```
 
-Use commands that are appropriate for your projects. The buttons open a VS Code terminal and execute the configured command in the selected project directory.
+With Settings Sync on, your pins, tags and sort order are shared between computers. They match when a project is in the same place inside your home folder. Project folders stay on each computer.
 
-## Architecture
+## Privacy and security
 
-The source is intentionally split by responsibility. `src/extension.ts` is the small VS Code activation entrypoint and only registers the sidebar provider and command. `src/dashboardProvider.ts` owns the webview lifecycle, incoming message handling, state mutations, and project actions. `src/projectService.ts` contains project discovery, path resolution, project-type detection, Git checks, health scoring, sorting, and state-backed project enrichment. `src/webviewRenderer.ts` generates the HTML, styles, and browser-side event logic for the dashboard.
+DevDock sends nothing over the internet and collects no usage data.
 
-This separation keeps VS Code lifecycle code independent from project analysis and from the webview presentation layer. New health checks should normally be added to `projectService.ts`; new card layout or browser interactions should be added to `webviewRenderer.ts`; and new commands or state changes belong in `dashboardProvider.ts`.
+Downloaded projects can contain harmful settings, so DevDock:
+
+- turns off the change monitors and content filters that a project's own Git settings can use to run programs
+- reads custom buttons only from your user settings, never from a project
+- does not check Git changes or run buttons in a window you have not trusted
+
+No check like this can cover every case. If you keep projects you do not trust in your project folders, turn off `devdock.checkGitChanges`.
+
+## Good to know
+
+- "Recently changed" looks at up to 400 files and folders, three levels deep, so it stays fast. It can miss a change deep inside a large project.
+- DevDock looks directly inside each folder you add, not in deeper folders.
+
+## Development
+
+Needs Node.js 22 or newer, and Git.
+
+```
+npm install
+npm test
+npm run package
+```
+
+Press `F5` in VS Code to try the extension in a new window.
+
+| Path | Purpose |
+|---|---|
+| `src/core/` | Scanning, Git and sorting. No VS Code code, so it is easy to test. |
+| `src/projects.ts` | Builds the project list |
+| `src/store.ts` | Remembers pins, tags and folders |
+| `src/sidebar.ts`, `media/` | The sidebar |
+| `src/extension.ts` | Commands |
+
+## License
+
+[MIT](LICENSE). Icons: [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, CC BY 4.0.
