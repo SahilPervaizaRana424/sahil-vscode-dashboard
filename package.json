@@ -133,6 +133,10 @@
       {
         "command": "devdock.item.openGitHub",
         "title": "Open on GitHub"
+      },
+      {
+        "command": "devdock.item.upload",
+        "title": "Upload to GitHub..."
       }
     ],
     "viewsContainers": {
@@ -297,6 +301,10 @@
         },
         {
           "command": "devdock.item.openGitHub",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.upload",
           "when": "false"
         }
       ]

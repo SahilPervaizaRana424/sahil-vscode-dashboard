@@ -84,6 +84,8 @@
             : ["github", "On GitHub", "All commits were on GitHub the last time this computer connected to it."];
     }
 
+    const UPLOAD = { publish: "Publish to GitHub", commitPush: "Commit and push", push: "Push to GitHub" };
+
     const FILTERS = {
         all: ["All projects", () => true],
         github: ["On GitHub", (project) => project.git?.hosting === "github"],
@@ -95,6 +97,7 @@
         const act = (value) => () => send("project", { id: project.id, value });
         const git = GIT[project.git?.state] ?? { icon: "git-branch", text: "changes not checked" };
         const where = place(project.git);
+        const upload = UPLOAD[project.sync];
         const kind = project.kind;
         const context = {
             webviewSection: "project",
@@ -134,8 +137,13 @@
                 el("div", { class: "details" },
                     project.tag && el("button", { type: "button", class: "tag", title: "Change tag", "data-focus": `tag:${project.id}`, onclick: act("tag") }, project.tag),
                     ...details),
-                state.actions.length > 0 &&
-                    el("div", { class: "actions" }, ...state.actions.map((action, index) =>
+                (upload || state.actions.length > 0) &&
+                    el("div", { class: "actions" },
+                        upload && el("button", {
+                            type: "button", class: "action upload", "aria-label": `${upload}: ${project.name}`,
+                            "data-focus": `upload:${project.id}`, onclick: act("upload"),
+                        }, icon("cloud-upload"), upload),
+                        ...state.actions.map((action, index) =>
                         el("button", {
                             type: "button", class: "action", title: action.command,
                             "aria-label": `${action.label}: ${project.name}`,

@@ -193,6 +193,9 @@ h2 {
     background: var(--vscode-button-secondaryBackground);
 }
 
+.upload { display: inline-flex; align-items: center; gap: 4px; }
+.upload .codicon { font-size: 12px; }
+
 .action:hover { background: var(--vscode-button-secondaryHoverBackground); }
 
 /* Sits beside the name and path, so the details below can use the full width. */

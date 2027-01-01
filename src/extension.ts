@@ -9,6 +9,7 @@ import { displayPath, toKey, validateFolderName } from "./core/paths";
 import { ProjectList, type Project } from "./projects";
 import { Sidebar } from "./sidebar";
 import { Store, SYNCED_KEYS } from "./store";
+import { uploadProject } from "./upload";
 
 const TAGS = ["University", "Work", "Freelance", "Personal", "Learning"];
 const MAX_TAG_LENGTH = 24;
@@ -226,6 +227,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 }
             },
         ));
+    const uploading = new Set<string>();
+    itemCommand("upload", async (project) => {
+        if (uploading.has(project.id) || project.isWorkspaceFile) {
+            return;
+        }
+        if (!vscode.workspace.isTrusted) {
+            throw new Error("Trust this window before uploading projects.");
+        }
+        uploading.add(project.id);
+        try {
+            const message = await uploadProject(project);
+            if (message) {
+                void vscode.window.showInformationMessage(message, "Open on GitHub").then((choice) =>
+                    choice && vscode.commands.executeCommand("devdock.item.openGitHub", { id: project.id }));
+            }
+        } finally {
+            uploading.delete(project.id);
+            await sidebar.refresh();
+        }
+    });
     itemCommand("openGitHub", (project) => {
         const repo = project.details?.git?.repo;
         return repo && vscode.env.openExternal(vscode.Uri.parse(repoUrl(repo)));

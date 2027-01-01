@@ -15,7 +15,7 @@ const SEND_DELAY_MS = 60;
 const PAGE_COMMANDS = new Set([
     "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings", "checkGitHub",
 ]);
-const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin"]);
+const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin", "upload"]);
 
 export class Sidebar implements vscode.WebviewViewProvider {
     private view: vscode.WebviewView | undefined;
@@ -100,7 +100,9 @@ export class Sidebar implements vscode.WebviewViewProvider {
                     uploaded: Boolean(project.details.git.upstream),
                     online: project.details.online,
                 },
-                sync: vscode.workspace.isTrusted ? syncAction(project.details?.git) : undefined,
+                sync: vscode.workspace.isTrusted && !project.isWorkspaceFile && project.details?.online !== "newer"
+                    ? syncAction(project.details?.git)
+                    : undefined,
                 tips: project.details?.tips ?? [],
             })),
         };

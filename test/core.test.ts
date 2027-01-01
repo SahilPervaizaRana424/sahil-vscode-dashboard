@@ -12,6 +12,7 @@ import { parseGitHubUrl, syncAction, toRepoName } from "../src/core/github";
 import { displayPath, expandHome, normalizePath, toKey, validateFolderName } from "../src/core/paths";
 import { lastActivity, scanLocation } from "../src/core/scan";
 import { sortProjects } from "../src/core/sort";
+import { commitFiles, explain, initRepository, listChanges, mayHoldSecrets, riskyInHistory } from "../src/core/upload";
 
 let root: string;
 const at = (...parts: string[]): string => path.join(root, ...parts);
@@ -235,4 +236,48 @@ test("a repository without commits and a detached branch are understood", () => 
     const first = parseStatus("# branch.oid (initial)\n# branch.head main\n? a.txt\n", "");
     assert.deepEqual([first.hasCommits, first.state, first.branch], [false, "dirty", "main"]);
     assert.equal(parseStatus("# branch.oid abc\n# branch.head (detached)\n", "").branch, undefined);
+});
+
+test("files that may hold secrets are flagged", () => {
+    for (const file of [".env", "api/.env.local", "id_rsa", "certs/site.PEM", "credentials.json", "service-account-1.json", ".npmrc"]) {
+        assert.equal(mayHoldSecrets(file), true, file);
+    }
+    for (const file of [".env.example", "src/env.ts", "keyboard.py", "secretary.md", "id_rsa.pub"]) {
+        assert.equal(mayHoldSecrets(file), false, file);
+    }
+});
+
+test("only chosen files are committed, and staged files are left alone", async () => {
+    const folder = at("commit me");
+    write(path.join(folder, "app [1].py"), "x");
+    write(path.join(folder, "app 1.py"), "x");
+    write(path.join(folder, "naïve", "é.txt"), "x");
+    write(path.join(folder, ".env"), "KEY=1");
+    write(path.join(folder, "node_modules", "lib", "index.js"), "x");
+    await initRepository(folder);
+    git(folder, "config", "user.name", "Test");
+    git(folder, "config", "user.email", "test@example.invalid");
+    git(folder, "add", ".env");
+
+    const changes = await listChanges(folder);
+    assert.deepEqual(changes.filter((item) => item.warning).map((item) => item.path).sort(), [".env", "node_modules/"]);
+    await commitFiles(folder, ["app [1].py", "naïve/é.txt"], "first");
+    assert.deepEqual(git(folder, "-c", "core.quotepath=false", "ls-tree", "-r", "--name-only", "HEAD").trim().split("\n"), ["app [1].py", "naïve/é.txt"]);
+    assert.ok((await listChanges(folder)).some((item) => item.path === ".env"));
+
+    fs.rmSync(path.join(folder, "app [1].py"));
+    assert.ok((await listChanges(folder)).some((item) => item.path === "app [1].py" && item.kind === "deleted"));
+    await commitFiles(folder, ["app [1].py"], "remove");
+    assert.deepEqual(await riskyInHistory(folder), []);
+    await commitFiles(folder, [".env"], "oops");
+    fs.rmSync(path.join(folder, ".env"));
+    await commitFiles(folder, [".env"], "removed too late");
+    assert.deepEqual(await riskyInHistory(folder), [".env"]);
+    assert.deepEqual(await riskyInHistory(folder, "HEAD"), []);
+});
+
+test("Git errors are explained", () => {
+    assert.match(explain("*** Please tell me who you are."), /user\.name/);
+    assert.match(explain(" ! [rejected] main -> main (fetch first)"), /pull/);
+    assert.match(explain("remote: error: GH001: Large files detected. ! [remote rejected]"), /100 MB/);
 });

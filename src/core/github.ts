@@ -35,7 +35,7 @@ export function syncAction(status: GitStatus | undefined): SyncAction | undefine
     if (status.hosting === "local") {
         return "publish";
     }
-    if (status.hosting !== "github" || !status.branch) {
+    if (status.hosting !== "github" || !status.branch || status.behind > 0) {
         return undefined;
     }
     if (status.state === "dirty") {
