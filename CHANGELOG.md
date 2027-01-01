@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1
+
+- Clicking an information icon, such as the branch or date, no longer opens the project
+- Clicking the project that is already open shows a message
+- Removed the confusing "times opened" number
+
 ## 3.0.0
 
 ### Added

@@ -2,7 +2,7 @@
   "name": "sahil-vscode-dashboard",
   "displayName": "DevDock: Project Dashboard",
   "description": "Find, open and organize all your projects from the VS Code sidebar.",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "publisher": "sahil",
   "license": "MIT",
   "icon": "icon.png",

@@ -11,7 +11,6 @@ const KEYS = {
     tags: "projectTags",
     sort: "sortMode",
     recent: "recentProjects",
-    counts: "openCounts",
     locations: "projectLocations",
     legacyLocations: "manualFolders",
     singles: "singleProjects",
@@ -90,17 +89,9 @@ export class Store {
         return this.keyMap<number>(KEYS.recent);
     }
 
-    get counts(): Map<string, number> {
-        return this.keyMap<number>(KEYS.counts);
-    }
-
     async recordOpen(projectPath: string): Promise<void> {
-        const key = toKey(projectPath);
-        const recent = this.recent.set(key, Date.now());
-        const counts = this.counts;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
+        const recent = this.recent.set(toKey(projectPath), Date.now());
         await this.memento.update(KEYS.recent, Object.fromEntries(recent));
-        await this.memento.update(KEYS.counts, Object.fromEntries(counts));
     }
 
     get locations(): string[] {

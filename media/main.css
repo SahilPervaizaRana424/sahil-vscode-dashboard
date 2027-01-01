@@ -39,6 +39,9 @@ ul { margin: 0; padding: 0; list-style: none; }
     white-space: nowrap;
 }
 
+/* Information only: hovering explains it, clicking does nothing. */
+.meta { cursor: default; }
+
 /* Search and sort */
 .controls { display: flex; flex-wrap: wrap; gap: 6px; }
 

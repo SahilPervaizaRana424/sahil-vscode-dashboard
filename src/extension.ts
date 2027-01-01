@@ -52,6 +52,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             await sidebar.refresh();
             throw new Error(`"${project.name}" was moved or deleted.`);
         }
+        if (isOpenHere(project)) {
+            void vscode.window.showInformationMessage(`"${project.name}" is already open in this window.`);
+            return;
+        }
         await store.recordOpen(project.path);
         await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(project.path), {
             forceNewWindow: newWindow,
@@ -266,6 +270,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             `"${project.name}" was removed from the list. Its files were not changed.`,
         );
     });
+}
+
+/** True when this window already shows the project, so there is nothing to open. */
+function isOpenHere(project: Project): boolean {
+    const { workspaceFile, workspaceFolders } = vscode.workspace;
+    const current = workspaceFile ?? (workspaceFolders?.length === 1 ? workspaceFolders[0].uri : undefined);
+    return current?.scheme === "file" && toKey(current.fsPath) === project.id;
 }
 
 const exists = (target: string): Promise<boolean> => fs.access(target).then(() => true, () => false);

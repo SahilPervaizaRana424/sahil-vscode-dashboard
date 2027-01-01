@@ -81,21 +81,13 @@
             project.activity > 0 &&
                 el("span", { class: "meta", title: `Last change found: ${new Date(project.activity).toLocaleString()}` },
                     icon("history"), timeAgo(project.activity)),
-            project.openCount > 0 &&
-                el("span", { class: "meta", title: `Opened ${project.openCount} times from DevDock` },
-                    icon("folder-opened"), String(project.openCount)),
             project.tips.length > 0 &&
                 el("span", { class: "meta", title: `Suggestions: ${project.tips.join(", ")}` },
                     icon("lightbulb"), String(project.tips.length),
                     el("span", { class: "visually-hidden" }, ` suggestions: ${project.tips.join(", ")}`)),
             !project.ready && el("span", { class: "meta" }, "Checking…"),
         ];
-        const openFromDetails = (event) => {
-            if (event.target instanceof Element && event.target.closest(".meta")) {
-                act("click")();
-            }
-        };
-        return el("li", { class: "card", "data-vscode-context": JSON.stringify(context), onclick: openFromDetails },
+        return el("li", { class: "card", "data-vscode-context": JSON.stringify(context) },
             el("div", { class: `badge kind-${kind?.id ?? "folder"}`, title: kind?.label ?? "Folder" },
                 kind?.badge ? kind.badge : icon(kind?.id === "workspace" ? "multiple-windows" : "folder")),
             el("div", { class: "body" },

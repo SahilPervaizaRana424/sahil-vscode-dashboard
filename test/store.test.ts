@@ -35,13 +35,11 @@ test("version 2 pins, tags and folders are kept", async () => {
     const store = new Store(memory({
         pinnedProjects: [project],
         projectTags: { [project]: "FYP" },
-        openCounts: { [project]: 4 },
         manualFolders: [extra],
     }) as never);
     await store.migrate(true);
     assert.ok(store.pinned.has(toKey(project)));
     assert.equal(store.tags.get(toKey(project)), "FYP");
-    assert.equal(store.counts.get(toKey(project)), 4);
     assert.deepEqual(store.locations.map(toKey), [toKey(extra)]);
 
     await store.removeLocation(extra);
@@ -60,6 +58,5 @@ test("pins, tags and folders can be added and removed", async () => {
     assert.equal(await store.addSingle(project), true);
     assert.equal(await store.addSingle(project + path.sep), false);
     await store.recordOpen(project);
-    await store.recordOpen(project);
-    assert.equal(store.counts.get(toKey(project)), 2);
+    assert.ok(Date.now() - (store.recent.get(toKey(project)) ?? 0) < 5000);
 });

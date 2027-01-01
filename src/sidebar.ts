@@ -87,7 +87,6 @@ export class Sidebar implements vscode.WebviewViewProvider {
                 manual: project.manual,
                 pinned: project.pinned,
                 tag: project.tag,
-                openCount: project.openCount,
                 activity: project.activity,
                 ready: Boolean(project.details),
                 kind: project.details?.kind,
