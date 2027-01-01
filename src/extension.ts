@@ -4,8 +4,11 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { configuredFolders, customActions, opensInNewWindow } from "./config";
 import { looksLikeProject } from "./core/detect";
+import { cloneRepository } from "./core/clone";
 import { repoUrl } from "./core/github";
 import { displayPath, toKey, validateFolderName } from "./core/paths";
+import { chooseRepository } from "./download";
+import { progress } from "./githubApi";
 import { ProjectList, type Project } from "./projects";
 import { Sidebar } from "./sidebar";
 import { Store, SYNCED_KEYS } from "./store";
@@ -170,7 +173,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
 
     command("newProject", async () => {
-        const parent = await pickParent(projects);
+        const parent = await pickParent(projects, "Create New Project");
         if (!parent) {
             return;
         }
@@ -188,18 +191,47 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         const folder = path.join(parent, name.trim());
         await fs.mkdir(parent, { recursive: true });
         await fs.mkdir(folder);
-        const listed = [...configuredFolders(), ...store.locations].some((item) => toKey(item) === toKey(parent));
-        if (!listed) {
+        await listAndOffer(folder, `Created "${name.trim()}".`);
+    });
+
+    /** Makes sure a new folder is listed, then offers to open it. */
+    const listAndOffer = async (folder: string, message: string): Promise<void> => {
+        const parent = toKey(path.dirname(folder));
+        await store.setHidden(folder, false);
+        if (![...configuredFolders(), ...store.locations].some((item) => toKey(item) === parent)) {
             await store.addSingle(folder);
         }
         await sidebar.refresh();
-        const choice = await vscode.window.showInformationMessage(
-            `Created "${name.trim()}".`, "Open", "Open in New Window",
-        );
+        const choice = await vscode.window.showInformationMessage(message, "Open", "Open in New Window");
         const project = projects.get(toKey(folder));
         if (choice && project) {
             await open(project, choice === "Open in New Window");
         }
+    };
+
+    command("download", async () => {
+        const alreadyHere = projects.all().flatMap((project) => project.details?.git?.repo ?? []);
+        const repo = await chooseRepository(alreadyHere);
+        const parent = repo && (await pickParent(projects, "Download from GitHub"));
+        if (!repo || !parent) {
+            return;
+        }
+        const name = await vscode.window.showInputBox({
+            title: "Download from GitHub",
+            prompt: `Folder name in ${displayPath(parent)}`,
+            value: repo.name,
+            ignoreFocusOut: true,
+            validateInput: async (value) =>
+                validateFolderName(value) ??
+                ((await exists(path.join(parent, value.trim()))) ? "This folder already exists. Choose another name." : undefined),
+        });
+        if (!name) {
+            return;
+        }
+        const folder = path.join(parent, name.trim());
+        await fs.mkdir(parent, { recursive: true });
+        await progress(`Downloading "${repo.name}"...`, () => cloneRepository(repo, parent, folder));
+        await listAndOffer(folder, `Downloaded "${repo.name}". Only open and run projects from people you trust.`);
     });
 
     command("showHidden", async () => {
@@ -354,7 +386,7 @@ async function pickFolder(title: string, openLabel: string): Promise<string | un
 }
 
 /** Chooses where a new project goes. Offers ~/Projects, which may not exist yet. */
-async function pickParent(projects: ProjectList): Promise<string | undefined> {
+async function pickParent(projects: ProjectList, title: string): Promise<string | undefined> {
     const folders = projects.locations.filter((item) => !item.missing).map((item) => item.path);
     const suggested = path.join(os.homedir(), "Projects");
     const isNew = !(await exists(suggested));
@@ -370,9 +402,9 @@ async function pickParent(projects: ProjectList): Promise<string | undefined> {
             })),
             { label: "$(folder-opened) Choose another folder...", description: "", folder: undefined },
         ],
-        { title: "Create New Project", placeHolder: "Where should the project go?" },
+        { title, placeHolder: "Where should the project go?" },
     );
-    return picked && (picked.folder ?? pickFolder("Choose where to create the project", "Create Here"));
+    return picked && (picked.folder ?? pickFolder("Choose where the project should go", "Choose"));
 }
 
 /** Returns a tag, an empty string to remove it, or undefined when cancelled. */

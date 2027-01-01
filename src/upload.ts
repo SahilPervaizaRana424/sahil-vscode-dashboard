@@ -6,6 +6,7 @@ import { toKey } from "./core/paths";
 import {
     addRemote, commitFiles, explain, initRepository, listChanges, riskyInHistory, type Change,
 } from "./core/upload";
+import { callGitHub, progress, signIn } from "./githubApi";
 import type { Project } from "./projects";
 
 /** The parts of VS Code's built-in Git extension that DevDock uses. */
@@ -188,7 +189,7 @@ async function publish(project: Project, status: GitStatus): Promise<string | un
         return undefined;
     }
 
-    const session = await vscode.authentication.getSession("github", ["repo"], { createIfNone: true });
+    const session = await signIn();
     const kind = visibility.isPrivate ? "private" : "PUBLIC";
     if (!(await confirm(
         `Create the ${kind} repository ${session.account.label}/${name} and upload "${project.name}"?`,
@@ -205,20 +206,7 @@ async function publish(project: Project, status: GitStatus): Promise<string | un
 
 async function createRepository(token: string, name: string, isPrivate: boolean): Promise<GitHubRepo> {
     const response = await progress("Creating the repository on GitHub...", () =>
-        fetch("https://api.github.com/user/repos", {
-            method: "POST",
-            headers: {
-                Accept: "application/vnd.github+json",
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-                "User-Agent": "DevDock",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            body: JSON.stringify({ name, private: isPrivate }),
-            signal: AbortSignal.timeout(30_000),
-        }).catch(() => {
-            throw new Error("GitHub could not be reached. Check your internet connection and try again.");
-        }));
+        callGitHub(token, "/user/repos", { name, private: isPrivate }));
     if (response.status === 422) {
         throw new Error(`GitHub did not accept the name "${name}". You may already have a repository with that name.`);
     }
@@ -228,6 +216,3 @@ async function createRepository(token: string, name: string, isPrivate: boolean)
     const created = (await response.json()) as { name: string; owner: { login: string } };
     return { owner: created.owner.login, name: created.name };
 }
-
-const progress = <T>(title: string, work: () => Promise<T>): Thenable<T> =>
-    vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title }, work);

@@ -8,6 +8,7 @@ import { parseActions } from "../src/core/actions";
 import { forEachLimit } from "../src/core/async";
 import { detectKind, looksLikeProject, suggestTips } from "../src/core/detect";
 import { filterOverrides, findGitDir, parseStatus, readBranch, readGitStatus } from "../src/core/git";
+import { explainClone } from "../src/core/clone";
 import { parseGitHubUrl, syncAction, toRepoName } from "../src/core/github";
 import { displayPath, expandHome, normalizePath, toKey, validateFolderName } from "../src/core/paths";
 import { lastActivity, scanLocation } from "../src/core/scan";
@@ -280,4 +281,10 @@ test("Git errors are explained", () => {
     assert.match(explain("*** Please tell me who you are."), /user\.name/);
     assert.match(explain(" ! [rejected] main -> main (fetch first)"), /pull/);
     assert.match(explain("remote: error: GH001: Large files detected. ! [remote rejected]"), /100 MB/);
+});
+
+test("download errors are explained", () => {
+    assert.match(explainClone("ENOENT"), /git-scm/);
+    assert.match(explainClone("remote: Repository not found.\nfatal: repository 'x' not found"), /Check the link/);
+    assert.match(explainClone("fatal: unable to access 'x': Could not resolve host: github.com"), /internet/);
 });

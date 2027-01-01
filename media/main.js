@@ -274,7 +274,8 @@
                 state.canAddCurrent && button("window", "Add the folder open now", command("addCurrentFolder"), true)),
             el("div", { class: "group" },
                 el("h2", {}, "I am just starting"),
-                button("new-folder", "Create my first project", command("newProject"), true)));
+                button("new-folder", "Create my first project", command("newProject"), true),
+                button("cloud-download", "Download a project from GitHub", command("download"), true)));
     }
 
     function nothingFound() {

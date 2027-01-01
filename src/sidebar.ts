@@ -13,7 +13,7 @@ const SEND_DELAY_MS = 60;
 
 /** Commands the page may ask for. Anything else is ignored. */
 const PAGE_COMMANDS = new Set([
-    "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings", "checkGitHub",
+    "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings", "checkGitHub", "download",
 ]);
 const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin", "upload", "note"]);
 
