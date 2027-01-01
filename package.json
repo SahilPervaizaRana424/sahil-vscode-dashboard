@@ -137,6 +137,10 @@
       {
         "command": "devdock.item.upload",
         "title": "Upload to GitHub..."
+      },
+      {
+        "command": "devdock.item.note",
+        "title": "Set Next Step..."
       }
     ],
     "viewsContainers": {
@@ -256,6 +260,11 @@
           "command": "devdock.item.openGitHub",
           "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && github",
           "group": "1_open@3"
+        },
+        {
+          "command": "devdock.item.note",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
+          "group": "3_organize@3"
         }
       ],
       "commandPalette": [
@@ -305,6 +314,10 @@
         },
         {
           "command": "devdock.item.upload",
+          "when": "false"
+        },
+        {
+          "command": "devdock.item.note",
           "when": "false"
         }
       ]

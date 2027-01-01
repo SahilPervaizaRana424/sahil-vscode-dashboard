@@ -9,6 +9,7 @@ import { isSortMode, type SortMode } from "./core/sort";
 const KEYS = {
     pinned: "pinnedProjects",
     tags: "projectTags",
+    notes: "projectNotes",
     sort: "sortMode",
     recent: "recentProjects",
     locations: "projectLocations",
@@ -76,13 +77,16 @@ export class Store {
     }
 
     setTag(projectPath: string, tag: string | undefined): Thenable<void> {
-        const tags = this.tags;
-        if (tag) {
-            tags.set(toKey(projectPath), tag);
-        } else {
-            tags.delete(toKey(projectPath));
-        }
-        return this.memento.update(KEYS.tags, Object.fromEntries(tags));
+        return this.setText(KEYS.tags, projectPath, tag);
+    }
+
+    /** Next steps. Kept on this computer only, as they may be private. */
+    get notes(): Map<string, string> {
+        return this.keyMap<string>(KEYS.notes);
+    }
+
+    setNote(projectPath: string, note: string | undefined): Thenable<void> {
+        return this.setText(KEYS.notes, projectPath, note);
     }
 
     get recent(): Map<string, number> {
@@ -150,6 +154,16 @@ export class Store {
             members.delete(toKey(projectPath));
         }
         return this.memento.update(name, [...members]);
+    }
+
+    private setText(name: string, projectPath: string, text: string | undefined): Thenable<void> {
+        const texts = this.keyMap<string>(name);
+        if (text) {
+            texts.set(toKey(projectPath), text);
+        } else {
+            texts.delete(toKey(projectPath));
+        }
+        return this.memento.update(name, Object.fromEntries(texts));
     }
 
     private keyMap<T>(name: string): Map<string, T> {

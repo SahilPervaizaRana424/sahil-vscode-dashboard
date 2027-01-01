@@ -55,6 +55,11 @@ test("pins, tags and folders can be added and removed", async () => {
     await store.setTag(project, "Work");
     await store.setTag(project, undefined);
     assert.equal(store.tags.size, 0);
+
+    await store.setNote(project, "Fix login");
+    assert.equal(store.notes.get(toKey(project)), "Fix login");
+    await store.setNote(project, undefined);
+    assert.equal(store.notes.size, 0);
     assert.equal(await store.addSingle(project), true);
     assert.equal(await store.addSingle(project + path.sep), false);
     await store.recordOpen(project);

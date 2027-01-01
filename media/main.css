@@ -185,6 +185,25 @@ h2 {
     background: var(--vscode-badge-background);
 }
 
+.note {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 1px 0;
+    border: 0;
+    font-size: 12px;
+    text-align: left;
+    color: var(--vscode-foreground);
+    background: none;
+}
+
+.note span { min-width: 0; overflow-wrap: anywhere; }
+.note .codicon { flex: none; margin-top: 1px; font-size: 13px; color: var(--muted); }
+.note:hover span:last-child { text-decoration: underline; }
+
 .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 
 .action {

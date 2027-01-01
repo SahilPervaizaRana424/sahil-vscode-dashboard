@@ -13,6 +13,7 @@ import { uploadProject } from "./upload";
 
 const TAGS = ["University", "Work", "Freelance", "Personal", "Learning"];
 const MAX_TAG_LENGTH = 24;
+const MAX_NOTE_LENGTH = 200;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     const log = vscode.window.createOutputChannel("DevDock", { log: true });
@@ -105,7 +106,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             list.map((project) => ({
                 label: `$(${project.isWorkspaceFile ? "multiple-windows" : "folder"}) ${project.name}`,
                 description: [project.tag, project.details?.branch].filter(Boolean).join(" · "),
-                detail: displayPath(project.path),
+                detail: [displayPath(project.path), project.note && `Next: ${project.note}`].filter(Boolean).join(" · "),
                 project,
             })),
             { placeHolder: "Search your projects", matchOnDescription: true, matchOnDetail: true },
@@ -292,6 +293,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         const tag = await pickTag(project, [...new Set([...TAGS, ...store.tags.values()])]);
         if (tag !== undefined) {
             await store.setTag(project.path, tag || undefined);
+            sidebar.update();
+        }
+    });
+
+    itemCommand("note", async (project) => {
+        const note = await vscode.window.showInputBox({
+            title: `Next Step: ${project.name}`,
+            prompt: "What should you do next? Leave it empty to remove the note.",
+            placeHolder: "For example: Fix the login page",
+            value: project.note,
+            ignoreFocusOut: true,
+            validateInput: (value) =>
+                value.trim().length > MAX_NOTE_LENGTH ? `Use up to ${MAX_NOTE_LENGTH} characters.` : undefined,
+        });
+        if (note !== undefined) {
+            await store.setNote(project.path, note.trim() || undefined);
             sidebar.update();
         }
     });

@@ -137,6 +137,11 @@
                 el("div", { class: "details" },
                     project.tag && el("button", { type: "button", class: "tag", title: "Change tag", "data-focus": `tag:${project.id}`, onclick: act("tag") }, project.tag),
                     ...details),
+                project.note && el("button", {
+                    type: "button", class: "note", title: `Next step: ${project.note}\nClick to change it`,
+                    "aria-label": `Change next step of ${project.name}: ${project.note}`,
+                    "data-focus": `note:${project.id}`, onclick: act("note"),
+                }, icon("arrow-right"), el("span", {}, project.note)),
                 (upload || state.actions.length > 0) &&
                     el("div", { class: "actions" },
                         upload && el("button", {
@@ -174,7 +179,7 @@
         if (!inFilter(project)) {
             return false;
         }
-        const text = [project.name, project.path, project.tag, project.branch, project.kind?.label].join(" ").toLowerCase();
+        const text = [project.name, project.path, project.tag, project.note, project.branch, project.kind?.label].join(" ").toLowerCase();
         return view.query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
     }
 

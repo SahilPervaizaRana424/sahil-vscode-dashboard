@@ -25,6 +25,7 @@ export interface Project extends FoundProject {
     manual: boolean;
     pinned: boolean;
     tag?: string;
+    note?: string;
     lastOpened: number;
     activity: number;
     details?: Details;
@@ -60,7 +61,7 @@ export class ProjectList {
     }
 
     all(): Project[] {
-        const { pinned, hidden, tags, recent } = this.store;
+        const { pinned, hidden, tags, notes, recent } = this.store;
         const projects = [...this.entries]
             .filter(([id]) => !hidden.has(id))
             .map(([id, entry]): Project => {
@@ -70,6 +71,7 @@ export class ProjectList {
                     id,
                     pinned: pinned.has(id),
                     tag: tags.get(id),
+                    note: notes.get(id),
                     lastOpened: recent.get(id) ?? 0,
                     activity: details?.activity ?? 0,
                     details,

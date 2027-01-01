@@ -15,7 +15,7 @@ const SEND_DELAY_MS = 60;
 const PAGE_COMMANDS = new Set([
     "addProject", "addLocation", "newProject", "addCurrentFolder", "showHidden", "settings", "checkGitHub",
 ]);
-const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin", "upload"]);
+const PROJECT_COMMANDS = new Set(["click", "openNew", "tag", "pin", "unpin", "upload", "note"]);
 
 export class Sidebar implements vscode.WebviewViewProvider {
     private view: vscode.WebviewView | undefined;
@@ -88,6 +88,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
                 manual: project.manual,
                 pinned: project.pinned,
                 tag: project.tag,
+                note: project.note,
                 activity: project.activity,
                 ready: Boolean(project.details),
                 kind: project.details?.kind,
