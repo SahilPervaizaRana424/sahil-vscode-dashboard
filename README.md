@@ -40,11 +40,12 @@ You do not need a special projects folder. If DevDock finds a common one, such a
 - **Git status**: see the branch and whether there are uncommitted changes
 - **Sort** by recently opened, name or recently changed
 - **Quick open**: run **DevDock: Open Project...** from the Command Palette
-- **More actions**: right-click a project to open a terminal, show the folder, copy the path or hide it
+- **More actions**: right-click a project to open a terminal, show the folder or copy the path
+- **Remove from List**: takes a project off the list and keeps its folder. Bring it back from the **⋯** menu at the top
 - **Your own buttons** for commands such as `npm run dev`
 - Works with the keyboard, screen readers and every VS Code theme
 
-Removing or hiding a project only changes the list. DevDock never deletes or moves your files.
+Removing a project only changes the list. DevDock never deletes or moves your files.
 
 ## GitHub
 

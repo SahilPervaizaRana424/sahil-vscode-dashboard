@@ -280,8 +280,8 @@
 
     function nothingFound() {
         return el("div", { class: "welcome" },
-            el("p", {}, state.hidden ? "All your projects are hidden." : "Your project folders are empty or could not be found."),
-            state.hidden > 0 && button("eye", "Show hidden projects", command("showHidden")),
+            el("p", {}, state.hidden ? "You removed all your projects from this list. Their folders are still on your computer." : "Your project folders are empty or could not be found."),
+            state.hidden > 0 && button("eye", "Bring back projects", command("showHidden")),
             button("new-folder", "Create a project", command("newProject"), state.hidden > 0));
     }
 
@@ -299,7 +299,7 @@
             showResults();
             app.replaceChildren(...[
                 top, results,
-                state.hidden > 0 && el("button", { type: "button", class: "link", onclick: command("showHidden") }, `Show ${state.hidden} hidden`),
+                state.hidden > 0 && el("button", { type: "button", class: "link", onclick: command("showHidden") }, `Bring back removed projects (${state.hidden})`),
                 folders(),
             ].filter(Boolean));
         } else if (state.locations.length > 0 || state.hidden > 0) {

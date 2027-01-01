@@ -76,7 +76,7 @@
       },
       {
         "command": "devdock.showHidden",
-        "title": "Show Hidden Projects",
+        "title": "Bring Back Removed Projects...",
         "category": "DevDock"
       },
       {
@@ -117,12 +117,8 @@
         "title": "Set Tag..."
       },
       {
-        "command": "devdock.item.hide",
-        "title": "Hide from DevDock"
-      },
-      {
         "command": "devdock.item.remove",
-        "title": "Remove from DevDock"
+        "title": "Remove from List (Keeps Files)"
       },
       {
         "command": "devdock.checkGitHub",
@@ -257,13 +253,8 @@
           "group": "3_organize@2"
         },
         {
-          "command": "devdock.item.hide",
-          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && !manual",
-          "group": "4_remove@1"
-        },
-        {
           "command": "devdock.item.remove",
-          "when": "webviewId == 'devdock.projects' && webviewSection == 'project' && manual",
+          "when": "webviewId == 'devdock.projects' && webviewSection == 'project'",
           "group": "4_remove@1"
         },
         {
@@ -308,10 +299,6 @@
         },
         {
           "command": "devdock.item.tag",
-          "when": "false"
-        },
-        {
-          "command": "devdock.item.hide",
           "when": "false"
         },
         {

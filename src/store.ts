@@ -68,10 +68,6 @@ export class Store {
         return this.setMember(KEYS.hidden, projectPath, hidden);
     }
 
-    clearHidden(): Thenable<void> {
-        return this.memento.update(KEYS.hidden, undefined);
-    }
-
     get tags(): Map<string, string> {
         return this.keyMap<string>(KEYS.tags);
     }

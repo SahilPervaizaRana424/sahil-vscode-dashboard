@@ -76,7 +76,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
             type: "state",
             loaded: this.loaded,
             sort: this.store.sort,
-            hidden: this.projects.hiddenCount,
+            hidden: this.projects.hidden().length,
             canAddCurrent: Boolean(vscode.workspace.workspaceFolders?.length),
             actions: vscode.workspace.isTrusted ? customActions() : [],
             suggestions: this.suggestions.map((item) => ({ ...item, label: displayPath(item.path) })),

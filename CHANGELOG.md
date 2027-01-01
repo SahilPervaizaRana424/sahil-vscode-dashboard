@@ -12,6 +12,11 @@
 - Write a next step on each project
 - Filter by tag or by where projects are saved
 
+### Changed
+
+- One clear "Remove from List (Keeps Files)" option, with Undo, replaces Hide and Remove
+- Choose which removed projects to bring back
+
 ## 3.0.1
 
 - Clicking an information icon, such as the branch or date, no longer opens the project

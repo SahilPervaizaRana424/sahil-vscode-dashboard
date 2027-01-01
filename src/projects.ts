@@ -51,9 +51,10 @@ export class ProjectList {
 
     constructor(private readonly store: Store) {}
 
-    get hiddenCount(): number {
+    /** Projects the user took off the list whose folders are still there. */
+    hidden(): { name: string; path: string }[] {
         const hidden = this.store.hidden;
-        return [...this.entries.keys()].filter((id) => hidden.has(id)).length;
+        return [...this.entries].filter(([id]) => hidden.has(id)).map(([, { name, path }]) => ({ name, path }));
     }
 
     get(id: unknown): Project | undefined {

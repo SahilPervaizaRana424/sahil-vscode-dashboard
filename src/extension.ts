@@ -235,12 +235,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
 
     command("showHidden", async () => {
-        const count = projects.hiddenCount;
-        await store.clearHidden();
-        sidebar.update();
-        void vscode.window.showInformationMessage(
-            count ? `Hidden projects shown again: ${count}.` : "You have no hidden projects.",
+        const removed = projects.hidden();
+        if (removed.length === 0) {
+            void vscode.window.showInformationMessage(
+                "There are no removed projects to bring back. To add a folder yourself, choose Add Project.",
+            );
+            return;
+        }
+        const picked = await vscode.window.showQuickPick(
+            removed.map(({ name, path: folder }) => ({ label: name, description: displayPath(folder), folder })),
+            { title: "Bring Back Removed Projects", placeHolder: "Choose projects to show again", canPickMany: true },
         );
+        for (const { folder } of picked ?? []) {
+            await store.setHidden(folder, false);
+        }
+        sidebar.update();
     });
 
     command("checkGitHub", () =>
@@ -345,23 +354,30 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }
     });
 
-    itemCommand("hide", async (project) => {
-        await store.setHidden(project.path, true);
-        sidebar.update();
-        const choice = await vscode.window.showInformationMessage(
-            `"${project.name}" is hidden. Its files were not changed.`, "Undo",
-        );
-        if (choice === "Undo") {
-            await store.setHidden(project.path, false);
+    /** Takes a project off the list. Its folder and files are never touched. */
+    itemCommand("remove", async (project) => {
+        if (project.manual) {
+            await store.removeSingle(project.path);
+            await sidebar.refresh();
+        }
+        // Projects inside a listed folder would come back, so DevDock remembers to leave them out.
+        const hide = Boolean(projects.get(project.id));
+        if (hide) {
+            await store.setHidden(project.path, true);
             sidebar.update();
         }
-    });
-    itemCommand("remove", async (project) => {
-        await store.removeSingle(project.path);
-        await sidebar.refresh();
-        void vscode.window.showInformationMessage(
-            `"${project.name}" was removed from the list. Its files were not changed.`,
+        const choice = await vscode.window.showInformationMessage(
+            `"${project.name}" was removed from the DevDock list. The folder is still on your computer.`, "Undo",
         );
+        if (choice === "Undo") {
+            if (hide) {
+                await store.setHidden(project.path, false);
+            }
+            if (project.manual) {
+                await store.addSingle(project.path);
+            }
+            await sidebar.refresh();
+        }
     });
 }
 
